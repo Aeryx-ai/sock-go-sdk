@@ -89,6 +89,18 @@ _, err := c.NotifyOwner(ctx, "nightly import finished", "import-2026-11-08")
 
 Keys are 1 to 128 characters of `A-Z a-z 0-9 . _ : -`, starting with a letter or digit (`sock.ValidIdempotencyKey`). Pass `""` for a fresh key that covers one call's retries.
 
+### Ask the owner and wait for the answer
+
+`Notify` posts to the owner with a fresh key and returns. `Ask` posts a question and blocks until the owner's next message in that conversation, acknowledges it and returns its text. It returns `ctx.Err()` when `ctx` ends, so bound it with a deadline.
+
+```go
+ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+defer cancel()
+answer, err := c.Ask(ctx, "deploy to prod?")
+```
+
+`StartAsk` and `Wait` split the two halves: post, hand the `*sock.Question` to whatever else receives messages, then `Wait` on it. `Wait` also takes a channel of messages that other code received, and answers from the first that `q.Answers` accepts. Messages that are not the answer stay unacknowledged.
+
 ### Redeliver a message later
 
 Return a `*sock.WaitError` from the handler when the work is not ready. `Listen` leaves the message pending, reconnects and redelivers it first, no sooner than `After`. Any other non-transient handler error stops `Listen` with a `*sock.HandlerError` naming the message: fix the cause, or `Ack` the message to skip it, then call `Listen` again.

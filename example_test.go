@@ -60,6 +60,19 @@ func ExampleClient_NotifyOwner() {
 	}
 }
 
+func ExampleClient_Ask() {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	c := sock.New(sock.Config{URL: sock.DefaultURL, Token: os.Getenv("SOCK_TOKEN")}, "my-agent/1.0")
+
+	// post a question to the owner and block for their next message
+	answer, err := c.Ask(ctx, "deploy to prod?")
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Println(answer)
+}
+
 func ExampleCall() {
 	ctx := context.Background()
 	c := sock.New(sock.Config{URL: sock.DefaultURL, Token: os.Getenv("SOCK_TOKEN")}, "my-agent/1.0")

@@ -32,6 +32,9 @@ type Client struct {
 	// OperatorSignIn is anonymous: build the Client with no token to call it.
 	OperatorSignIn sockv1connect.OperatorSignInServiceClient
 	Retrier        Retrier
+	// listenSleep, when set, replaces the reconnect sleep Wait's Listen uses.
+	// For tests.
+	listenSleep func(context.Context, time.Duration) error
 }
 
 // Option adjusts the client New builds.

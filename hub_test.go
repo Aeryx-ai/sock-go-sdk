@@ -29,6 +29,8 @@ type hub struct {
 	// keepAcked leaves acknowledged messages pending: a hub whose acks do
 	// not drain the queue.
 	keepAcked bool
+	// notified, when set, is what NotifyOwner returns.
+	notified *sockv1.Message
 	// subscribe scripts each Subscribe attempt, numbered from 0.
 	subscribe func(attempt int, ctx context.Context, s *connect.ServerStream[sockv1.SubscribeResponse]) error
 	attempts  int
@@ -78,6 +80,9 @@ func (h *hub) NotifyOwner(_ context.Context, r *connect.Request[sockv1.NotifyOwn
 	m, err := h.sent(r.Msg.GetIdempotencyKey(), "owner", r.Msg.GetText())
 	if err != nil {
 		return nil, err
+	}
+	if h.notified != nil {
+		m = h.notified
 	}
 	return connect.NewResponse(&sockv1.NotifyOwnerResponse{Message: m}), nil
 }

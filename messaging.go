@@ -88,6 +88,12 @@ func (c *Client) NotifyOwner(ctx context.Context, text, key string) (*sockv1.Mes
 	})
 }
 
+// Notify posts text to the calling puppet's owner under a fresh key that
+// covers this call's retries.
+func (c *Client) Notify(ctx context.Context, text string) (*sockv1.Message, error) {
+	return c.NotifyOwner(ctx, text, "")
+}
+
 // Ack acknowledges ids, AckMax per request. Acks are idempotent, so a retry
 // is safe; on an error the chunks before it are acknowledged.
 func (c *Client) Ack(ctx context.Context, ids ...string) error {
