@@ -85,6 +85,49 @@ func TestAskTakesHandoff(t *testing.T) {
 	}
 }
 
+// WaitHandoff takes the answer only from handoff, never opening a stream, and
+// acks it
+func TestWaitHandoffNeverSubscribes(t *testing.T) {
+	h := askHub(askMsg("s6", "conv-d", 6, "owner", "from a stream"))
+	c := serveHub(t, h)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	q, err := c.StartAsk(ctx, "ready?")
+	if err != nil {
+		t.Fatal(err)
+	}
+	handoff := make(chan *sockv1.Message, 2)
+	handoff <- askMsg("n4", "conv-d", 4, "owner", "stale")
+	handoff <- askMsg("a6", "conv-d", 6, "owner", "via listen")
+	got, err := c.WaitHandoff(ctx, q, handoff)
+	if err != nil || got != "via listen" {
+		t.Fatalf("WaitHandoff = %q, %v", got, err)
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.attempts != 0 {
+		t.Fatalf("subscribed %d times", h.attempts)
+	}
+	if len(h.acks) != 1 || h.acks[0][0] != "a6" {
+		t.Fatalf("acks = %v, want [[a6]]", h.acks)
+	}
+}
+
+func TestWaitHandoffEndsWithCtx(t *testing.T) {
+	c := serveHub(t, askHub())
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	q, err := c.StartAsk(ctx, "ready?")
+	if err != nil {
+		t.Fatal(err)
+	}
+	handoff := make(chan *sockv1.Message)
+	close(handoff)
+	if _, err := c.WaitHandoff(ctx, q, handoff); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("err = %v, want deadline exceeded", err)
+	}
+}
+
 func TestAskTimeout(t *testing.T) {
 	c := serveHub(t, askHub())
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)

@@ -99,7 +99,7 @@ defer cancel()
 answer, err := c.Ask(ctx, "deploy to prod?")
 ```
 
-`StartAsk` and `Wait` split the two halves: post, hand the `*sock.Question` to whatever else receives messages, then `Wait` on it. `Wait` also takes a channel of messages that other code received, and answers from the first that `q.Answers` accepts. Messages that are not the answer stay unacknowledged.
+`StartAsk` and `Wait` split the two halves: post, hand the `*sock.Question` to whatever else receives messages, then `Wait` on it. `Wait` also takes a channel of messages that other code received, and answers from the first that `q.Answers` accepts. Messages that are not the answer stay unacknowledged. `WaitHandoff` waits on that channel alone and never subscribes, for a process whose deliveries another consumer takes and hands the answer over: it leases nothing away from that consumer.
 
 ### Redeliver a message later
 

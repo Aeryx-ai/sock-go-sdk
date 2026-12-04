@@ -60,7 +60,21 @@ func (c *Client) Wait(ctx context.Context, q *Question, handoff <-chan *sockv1.M
 		cancel()
 		<-finished
 	}()
+	return c.await(ctx, q, handoff, answer, finished, &listenErr)
+}
 
+// WaitHandoff is Wait without a stream: the answer comes only on handoff,
+// for a process whose deliveries another consumer (a listener that hands the
+// answer over) takes. It acknowledges the answer and returns its text, or
+// ctx.Err() when ctx ends. It never subscribes, so it leases nothing.
+func (c *Client) WaitHandoff(ctx context.Context, q *Question, handoff <-chan *sockv1.Message) (string, error) {
+	return c.await(ctx, q, handoff, nil, nil, nil)
+}
+
+// await is the wait Wait and WaitHandoff share: the first of an answer the
+// stream acked, a handed answer (acked here), the stream ending (finished,
+// with *listenErr) or ctx ending. A nil answer or finished never fires.
+func (c *Client) await(ctx context.Context, q *Question, handoff <-chan *sockv1.Message, answer <-chan string, finished <-chan struct{}, listenErr *error) (string, error) {
 	for {
 		select {
 		case text := <-answer:
@@ -85,7 +99,7 @@ func (c *Client) Wait(ctx context.Context, q *Question, handoff <-chan *sockv1.M
 			if err := ctx.Err(); err != nil {
 				return "", err
 			}
-			return "", listenErr
+			return "", *listenErr
 		case <-ctx.Done():
 			return "", ctx.Err()
 		}
